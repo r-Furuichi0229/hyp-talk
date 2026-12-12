@@ -4,25 +4,26 @@ const { Server } = require('socket.io');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+
+// ★修正：スマホやXアプリ内ブラウザで一瞬バックグラウンドになっても切断されにくくする設定
+const io = new Server(server, {
+  pingTimeout: 60000,   // 60秒間応答がなくても切断扱いにしない
+  pingInterval: 25000   // 25秒ごとに生存確認を送る
+});
 
 app.use(express.static('public'));
 
 let waitingUsers = [];
 
-// 通報によるブロックペアを管理するMap（キー: "ID1|ID2", 値: ブロック解除時刻）
 const blockedPairs = new Map();
-const BLOCK_DURATION_MS = 24 * 60 * 60 * 1000; // 24時間ブロック
+const BLOCK_DURATION_MS = 24 * 60 * 60 * 1000;
 
-// ユーザーの識別キーを取得（ネット公開時はIPアドレス、ローカル開発時はソケットIDも併用）
 function getUserKey(socket) {
   const forwarded = socket.handshake.headers['x-forwarded-for'];
   const ip = forwarded ? forwarded.split(',')[0].trim() : socket.handshake.address;
-  // ローカル（同一PCの別タブ）でテストしやすいよう、ソケットIDも記録対象にする
   return { ip, socketId: socket.id };
 }
 
-// 2人がブロック関係にあるかチェック
 function isBlocked(userA, userB) {
   const now = Date.now();
   const keysToCheck = [
@@ -30,7 +31,6 @@ function isBlocked(userA, userB) {
     `${userB.id}|${userA.id}`
   ];
 
-  // IPアドレスが異なる実ユーザー同士の場合はIPペアでも判定
   if (userA.clientIp && userB.clientIp && userA.clientIp !== userB.clientIp) {
     keysToCheck.push(`${userA.clientIp}|${userB.clientIp}`);
     keysToCheck.push(`${userB.clientIp}|${userA.clientIp}`);
@@ -40,18 +40,16 @@ function isBlocked(userA, userB) {
     const expireAt = blockedPairs.get(key);
     if (expireAt) {
       if (now < expireAt) {
-        return true; // ブロック有効期間中
+        return true;
       } else {
-        blockedPairs.delete(key); // 期限切れなら削除
+        blockedPairs.delete(key);
       }
     }
   }
   return false;
 }
 
-// 2人の希望条件が互いに一致するかを判定
 function isMatch(userA, userB) {
-  // ブロック関係にある場合はマッチングさせない
   if (isBlocked(userA, userB)) {
     return false;
   }
@@ -76,6 +74,10 @@ io.on('connection', (socket) => {
 
   // 1. マッチング開始リクエスト
   socket.on('find_partner', (data) => {
+    // すでに別のルームに入っていたらクリーンアップ
+    if (socket.roomId) {
+      handleDisconnectOrLeave(socket);
+    }
     if (waitingUsers.some(u => u.id === socket.id)) return;
 
     const nickname = (data && data.nickname && data.nickname.trim()) ? data.nickname.trim() : '名無しさん';
@@ -99,7 +101,6 @@ io.on('connection', (socket) => {
       socket.roomId = roomId;
       partner.roomId = roomId;
 
-      // 通報時に相手の情報を参照できるよう互いの参照を保持
       socket.partnerSocket = partner;
       partner.partnerSocket = socket;
 
@@ -111,7 +112,7 @@ io.on('connection', (socket) => {
         partnerName: socket.nickname,
         partnerChar: socket.character
       });
-      console.log(`マッチング成立: ${partner.nickname}(${partner.character}) & ${socket.nickname}(${socket.character})`);
+      console.log(`マッチング成立: ${partner.nickname}(${partner.character}) & ${socket.nickname}(${socket.character}) [Room: ${roomId}]`);
     } else {
       waitingUsers.push(socket);
       socket.emit('waiting');
@@ -130,7 +131,12 @@ io.on('connection', (socket) => {
 
   // 2. メッセージ送信
   socket.on('send_message', (text) => {
-    if (!socket.roomId) return;
+    if (!socket.roomId) {
+      console.log(`【送信失敗】ルーム未所属のソケットから送信されました: ${socket.id}`);
+      socket.emit('partner_left'); // クライアント側にも終了を知らせる
+      return;
+    }
+    console.log(`メッセージ転送 [${socket.roomId}] ${socket.nickname}: ${text}`);
     socket.to(socket.roomId).emit('receive_message', text);
   });
 
@@ -140,7 +146,7 @@ io.on('connection', (socket) => {
     socket.to(socket.roomId).emit('partner_typing', isTyping);
   });
 
-  // ★新規追加：通報＆ブロック処理
+  // 通報＆ブロック処理
   socket.on('report_partner', (reason) => {
     if (!socket.roomId) return;
 
@@ -148,7 +154,6 @@ io.on('connection', (socket) => {
     const partner = socket.partnerSocket;
     const expireAt = Date.now() + BLOCK_DURATION_MS;
 
-    // ブロックリストへ登録
     if (partner) {
       blockedPairs.set(`${socket.id}|${partner.id}`, expireAt);
       if (socket.clientIp && partner.clientIp && socket.clientIp !== partner.clientIp) {
@@ -157,14 +162,12 @@ io.on('connection', (socket) => {
 
       console.log(`【通報ログ】通報者: ${socket.nickname}(${socket.id}) -> 対象: ${partner.nickname}(${partner.id}) / 理由: ${reason || '指定なし'}`);
 
-      // 相手側には通常の退出と同じように終了通知を送る（逆恨み防止のため通報されたことは伏せる）
       partner.emit('partner_left');
       partner.leave(roomId);
       partner.roomId = null;
       partner.partnerSocket = null;
     }
 
-    // 自分側のルームも解散して完了通知
     socket.leave(roomId);
     socket.roomId = null;
     socket.partnerSocket = null;
@@ -177,7 +180,8 @@ io.on('connection', (socket) => {
   });
 
   // 5. 切断
-  socket.on('disconnect', () => {
+  socket.on('disconnect', (reason) => {
+    console.log(`切断: ${socket.id} (理由: ${reason})`);
     handleDisconnectOrLeave(socket);
   });
 });
