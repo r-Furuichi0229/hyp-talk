@@ -587,22 +587,6 @@
     .modal-submit-btn:hover {
       background-color: #b53d3d;
     }
-    @media (max-width: 600px) {
-      .app-container {
-        max-width: 100%;
-        height: 100dvh;
-        max-height: 100dvh;
-        border-radius: 0;
-        border: none;
-      }
-      .input-area {
-        padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
-      }
-      /* ★追加：キーボード表示中はXの下部バーが消えるため余白を通常に戻す */
-      body.keyboard-open .input-area {
-        padding-bottom: 10px !important;
-      }
-    }
   </style>
 </head>
 <body>
@@ -1108,41 +1092,6 @@
       postChatTitle.textContent = 'トークが終了しました';
       postChatPanel.style.display = 'flex';
       chatBox.scrollTop = chatBox.scrollHeight;
-    });
-    // =========================================
-    // iPhone / Xアプリ内ブラウザのキーボード高さ自動追従
-    // =========================================
-    const appContainer = document.querySelector('.app-container');
-
-    function adjustViewportHeight() {
-      if (window.innerWidth > 600 || !window.visualViewport) return;
-
-      const vv = window.visualViewport;
-      // キーボードを除いた実際の表示高さにコンテナを合わせる
-      appContainer.style.height = `${vv.height}px`;
-      appContainer.style.maxHeight = `${vv.height}px`;
-
-      // 画面全体の高さよりvisualViewportが80px以上小さければ「キーボード表示中」と判定
-      const isKeyboardOpen = (window.innerHeight - vv.height) > 80;
-      document.body.classList.toggle('keyboard-open', isKeyboardOpen);
-
-      // 画面全体のズレを打ち消し、トーク欄を一番下へスクロール
-      window.scrollTo(0, 0);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', adjustViewportHeight);
-      window.visualViewport.addEventListener('scroll', adjustViewportHeight);
-    }
-
-    msgInput.addEventListener('focus', () => {
-      setTimeout(adjustViewportHeight, 100);
-      setTimeout(adjustViewportHeight, 350);
-    });
-
-    msgInput.addEventListener('blur', () => {
-      setTimeout(adjustViewportHeight, 100);
     });
   </script>
 </body>
