@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HYP-TALK - 推しトーク</title>
+  <style>
+    :root {
+      --oshi-color: #7c6f64;
+      --oshi-text: #ffffff;
+      --bg-beige: #f6f3ee;
+      --card-white: #ffffff;
+      --border-sand: #e5dfd5;
+      --text-main: #33302c;
+      --text-sub: #7a746c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: #ebe6dd;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      height: 92vh;
+      max-height: 820px;
+      background-color: var(--bg-beige);
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(60, 50, 40, 0.12);
+      border: 1px solid var(--border-sand);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+    }
+    .screen.active {
+      display: flex;
+    }
+
+    /* =========================================
+       ① スタート画面（プロフィール設定）
+    ========================================= */
+    #setup-screen {
+      background-color: var(--bg-beige);
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+    }
+    .setup-card {
+      background-color: var(--card-white);
+      width: 100%;
+      border-radius: 20px;
+      padding: 28px 22px;
+      border: 1px solid var(--border-sand);
+      box-shadow: 0 6px 20px rgba(60, 50, 40, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .app-logo {
+      text-align: center;
+      padding-bottom: 4px;
+    }
+    .app-logo h1 {
+      font-size: 22px;
+      color: var(--text-main);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .app-logo p {
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .form-group label {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text-sub);
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border-sand);
+      border-radius: 12px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+      background-color: #fbfaf8;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--oshi-color);
+      background-color: #fff;
+    }
+
+    .color-preview {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: #fbfaf8;
+      border: 1px solid var(--border-sand);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+    .preview-bubble {
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .filter-btn-group {
+      display: flex;
+      gap: 6px;
+    }
+    .filter-btn {
+      flex: 1;
+      padding: 10px 6px;
+      border: 1.5px solid var(--border-sand);
+      border-radius: 12px;
+      background-color: #fbfaf8;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .filter-btn:hover {
+      border-color: #ccc3b5;
+    }
+    .filter-btn.selected {
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      border-color: var(--oshi-color);
+    }
+
+    .primary-btn {
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      border: none;
+      padding: 14px;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+      transition: background-color 0.25s, transform 0.1s;
+      margin-top: 4px;
+    }
+    .primary-btn:hover { opacity: 0.92; }
+    .primary-btn:active { transform: scale(0.98); }
+
+    /* =========================================
+       ② チャット画面
+    ========================================= */
+    .chat-header {
+      background-color: var(--card-white);
+      color: var(--text-main);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-sand);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+    .header-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .header-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header-title {
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .char-badge {
+      background-color: #f0ece4;
+      color: var(--text-main);
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 10px;
+      font-weight: bold;
+      display: none;
+    }
+    .header-status {
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .header-status.typing {
+      color: #2b8a3e;
+      font-weight: bold;
+    }
+
+    /* ヘッダー右側のボタングループ（通報・退出） */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .report-btn {
+      background-color: transparent;
+      color: #9e968b;
+      border: 1px solid var(--border-sand);
+      padding: 6px 10px;
+      border-radius: 16px;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .report-btn:hover:not(:disabled) {
+      color: #c94a4a;
+      border-color: #e6d2ce;
+      background-color: #fdf8f7;
+    }
+    .report-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .leave-btn {
+      background-color: #f4ecea;
+      color: #c94a4a;
+      border: 1px solid #e6d2ce;
+      padding: 6px 13px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .leave-btn:disabled {
+      background-color: #f5f3ef;
+      color: #bbb5ac;
+      border-color: #e8e4dc;
+      cursor: not-allowed;
+    }
+
+    /* トークエリア */
+    #chat-box {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg-system {
+      align-self: center;
+      background-color: #e8e1d5;
+      color: #5c564e;
+      font-size: 11px;
+      padding: 5px 14px;
+      border-radius: 14px;
+      max-width: 90%;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 80%;
+    }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-row.partner { align-self: flex-start; align-items: flex-start; }
+
+    .sender-name {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .bubble-wrapper {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+    .msg-row.me .bubble-wrapper { flex-direction: row-reverse; }
+
+    .bubble {
+      position: relative;
+      padding: 10px 14px;
+      border-radius: 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .msg-row.me .bubble {
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      border-top-right-radius: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .msg-row.partner .bubble {
+      background-color: var(--card-white);
+      color: var(--text-main);
+      border: 1px solid var(--border-sand);
+      border-top-left-radius: 4px;
+      box-shadow: 0 2px 6px rgba(60, 50, 40, 0.04);
+    }
+
+    .msg-time {
+      font-size: 10px;
+      color: #9e968b;
+      white-space: nowrap;
+    }
+
+    /* 入力中アニメーション */
+    .typing-indicator {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 16px 10px;
+      font-size: 11px;
+      color: var(--text-sub);
+    }
+    .typing-bubble {
+      background-color: var(--card-white);
+      border: 1px solid var(--border-sand);
+      padding: 8px 12px;
+      border-radius: 14px;
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .dot {
+      width: 5px;
+      height: 5px;
+      background-color: #9e968b;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .dot:nth-child(2) { animation-delay: 0.2s; }
+    .dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    /* 待機中＆終了後のアクションカード */
+    .action-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      background-color: var(--card-white);
+      border: 1px solid var(--border-sand);
+      margin: 0 16px 14px;
+      padding: 16px;
+      border-radius: 16px;
+      box-shadow: 0 4px 15px rgba(60, 50, 40, 0.08);
+      text-align: center;
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .action-panel-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2.5px solid var(--border-sand);
+      border-top-color: var(--oshi-color);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .action-panel-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .retry-btn {
+      flex: 1;
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      border: none;
+      padding: 11px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .retry-btn:hover { opacity: 0.92; }
+    .back-setup-btn {
+      flex: 1;
+      background-color: #f0ece4;
+      color: var(--text-main);
+      border: none;
+      padding: 11px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .back-setup-btn:hover { background-color: #e5dfd5; }
+
+    /* 下部入力フォーム */
+    .input-area {
+      background-color: var(--card-white);
+      border-top: 1px solid var(--border-sand);
+      padding: 10px 12px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .input-area input {
+      flex: 1;
+      background-color: #f6f3ee;
+      border: 1px solid var(--border-sand);
+      border-radius: 20px;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--text-main);
+      outline: none;
+    }
+    .send-btn {
+      background-color: var(--oshi-color);
+      color: var(--oshi-text);
+      border: none;
+      border-radius: 20px;
+      padding: 10px 18px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .send-btn:disabled {
+      background-color: #ddd6ca;
+      color: #9e968b;
+      cursor: not-allowed;
+    }
+
+    /* =========================================
+       ★通報確認モーダル
+    ========================================= */
+    .modal-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background-color: rgba(40, 35, 30, 0.45);
+      z-index: 50;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-overlay.active {
+      display: flex;
+    }
+    .modal-card {
+      background-color: var(--card-white);
+      width: 100%;
+      max-width: 340px;
+      border-radius: 18px;
+      padding: 22px 20px;
+      border: 1px solid var(--border-sand);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-title {
+      font-size: 15px;
+      font-weight: bold;
+      color: var(--text-main);
+      text-align: center;
+    }
+    .modal-desc {
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.5;
+      text-align: center;
+    }
+    .reason-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .reason-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-sand);
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      background-color: #fbfaf8;
+    }
+    .reason-option:hover {
+      background-color: #f3efe8;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .modal-cancel-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 20px;
+      border: none;
+      background-color: #f0ece4;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-submit-btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: 20px;
+      border: none;
+      background-color: #c94a4a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .modal-submit-btn:hover {
+      background-color: #b53d3d;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+
+    <!-- =====================================
+         ① プロフィール設定画面
+    ===================================== -->
+    <div id="setup-screen" class="screen active">
+      <div class="setup-card">
+        <div class="app-logo">
+          <h1>HYP-TALK</h1>
+          <p>ディビジョン・推しトークチャット</p>
+        </div>
+
+        <div class="form-group">
+          <label for="nickname-input">ニックネーム</label>
+          <input type="text" id="nickname-input" placeholder="例：ねこ" maxlength="15" />
+        </div>
+
+        <div class="form-group">
+          <label for="char-select">あなたの推しキャラ（全21人＋箱推し）</label>
+          <select id="char-select">
+            <option value="箱推し">箱推し（オールディビジョン）</option>
+            <optgroup label="Buster Bros!!!（イケブクロ）">
+              <option value="山田一郎">山田 一郎</option>
+              <option value="山田二郎">山田 二郎</option>
+              <option value="山田三郎">山田 三郎</option>
+            </optgroup>
+            <optgroup label="MAD TRIGGER CREW（ヨコハマ）">
+              <option value="碧棺左馬刻">碧棺 左馬刻</option>
+              <option value="入間銃兎">入間 銃兎</option>
+              <option value="毒島メイソン理鶯">毒島 メイソン 理鶯</option>
+            </optgroup>
+            <optgroup label="Fling Posse（シブヤ）">
+              <option value="飴村乱数">飴村 乱数</option>
+              <option value="夢野幻太郎">夢野 幻太郎</option>
+              <option value="有栖川帝統">有栖川 帝統</option>
+            </optgroup>
+            <optgroup label="麻天狼（シンジュク）">
+              <option value="神宮寺寂雷">神宮寺 寂雷</option>
+              <option value="伊弉冉一二三">伊弉冉 一二三</option>
+              <option value="観音坂独歩">観音坂 独歩</option>
+            </optgroup>
+            <optgroup label="どついたれ本舗（オオサカ）">
+              <option value="白膠木簓">白膠木 簓</option>
+              <option value="躑躅森盧笙">躑躅森 盧笙</option>
+              <option value="天谷奴零">天谷奴 零</option>
+            </optgroup>
+            <optgroup label="Bad Ass Temple（ナゴヤ）">
+              <option value="波羅夷空却">波羅夷 空却</option>
+              <option value="四十物十四">四十物 十四</option>
+              <option value="天国獄">天国 獄</option>
+            </optgroup>
+            <optgroup label="言の葉党（中王区）">
+              <option value="東方天乙統女">東方天 乙統女</option>
+              <option value="勘解由小路無花果">勘解由小路 無花果</option>
+              <option value="碧棺合歓">碧棺 合歓</option>
+            </optgroup>
+          </select>
+
+          <div class="color-preview">
+            <span>吹き出しカラー：</span>
+            <span class="preview-bubble" id="preview-bubble">こんな感じになります！</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>マッチング相手の希望</label>
+          <div class="filter-btn-group" id="filter-btn-group">
+            <button type="button" class="filter-btn selected" data-value="any">誰でもOK</button>
+            <button type="button" class="filter-btn" data-value="same">同担のみ</button>
+            <button type="button" class="filter-btn" data-value="diff">他担のみ</button>
+          </div>
+        </div>
+
+        <button id="start-btn" class="primary-btn">相手を探す</button>
+      </div>
+    </div>
+
+    <!-- =====================================
+         ② チャット画面
+    ===================================== -->
+    <div id="chat-screen" class="screen">
+      <div class="chat-header">
+        <div class="header-info">
+          <div class="header-title-row">
+            <div class="header-title" id="header-title">HYP-TALK</div>
+            <span class="char-badge" id="header-char-badge"></span>
+          </div>
+          <div class="header-status" id="header-status">相手を探しています...</div>
+        </div>
+        <div class="header-actions">
+          <button id="report-btn" class="report-btn" disabled>通報</button>
+          <button id="leave-btn" class="leave-btn" disabled>退出</button>
+        </div>
+      </div>
+
+      <div id="chat-box"></div>
+
+      <div class="typing-indicator" id="typing-indicator">
+        <div class="typing-bubble">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+        <span id="typing-text">相手が入力中...</span>
+      </div>
+
+      <!-- 待機中のキャンセルカード -->
+      <div class="action-panel" id="waiting-panel">
+        <div class="action-panel-title">
+          <span class="spinner"></span>
+          <span>話し相手を探しています...</span>
+        </div>
+        <div class="action-panel-buttons">
+          <button id="cancel-waiting-btn" class="back-setup-btn">キャンセルして設定に戻る</button>
+        </div>
+      </div>
+
+      <!-- チャット終了後のアクションカード -->
+      <div class="action-panel" id="post-chat-panel">
+        <div class="action-panel-title" id="post-chat-title">トークが終了しました</div>
+        <div class="action-panel-buttons">
+          <button id="retry-btn" class="retry-btn">もう一度相手を探す</button>
+          <button id="back-setup-btn" class="back-setup-btn">設定に戻る</button>
+        </div>
+      </div>
+
+      <form id="chat-form" class="input-area">
+        <input type="text" id="msg-input" placeholder="メッセージを入力" disabled autocomplete="off" />
+        <button type="submit" id="send-btn" class="send-btn" disabled>送信</button>
+      </form>
+    </div>
+
+    <!-- =====================================
+         ③ 通報モーダル（ポップアップ）
+    ===================================== -->
+    <div class="modal-overlay" id="report-modal">
+      <div class="modal-card">
+        <div class="modal-title">相手を通報して終了しますか？</div>
+        <div class="modal-desc">
+          トークを即座に終了し、この相手とは24時間マッチングしないようブロックします。
+        </div>
+        <div class="reason-list">
+          <label class="reason-option">
+            <input type="radio" name="report-reason" value="誹謗中傷・暴言" checked />
+            <span>誹謗中傷・暴言・キャラ批判</span>
+          </label>
+          <label class="reason-option">
+            <input type="radio" name="report-reason" value="スパム・外部誘導" />
+            <span>スパム・SNSや外部サイトへの誘導</span>
+          </label>
+          <label class="reason-option">
+            <input type="radio" name="report-reason" value="不適切な言動" />
+            <span>その他、不適切な言動</span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="report-cancel-btn" class="modal-cancel-btn">キャンセル</button>
+          <button type="button" id="report-submit-btn" class="modal-submit-btn">通報してブロック</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+
+    const charColors = {
+      '箱推し':       { bg: '#7c6f64', text: '#ffffff' },
+      '山田一郎':     { bg: '#d9383a', text: '#ffffff' },
+      '山田二郎':     { bg: '#c94a4a', text: '#ffffff' },
+      '山田三郎':     { bg: '#b83b3b', text: '#ffffff' },
+      '碧棺左馬刻':   { bg: '#2b547e', text: '#ffffff' },
+      '入間銃兎':     { bg: '#36648b', text: '#ffffff' },
+      '毒島メイソン理鶯': { bg: '#27408b', text: '#ffffff' },
+      '飴村乱数':     { bg: '#f279a6', text: '#ffffff' },
+      '夢野幻太郎':   { bg: '#e6b422', text: '#ffffff' },
+      '有栖川帝統':   { bg: '#d4a017', text: '#ffffff' },
+      '神宮寺寂雷':   { bg: '#6c757d', text: '#ffffff' },
+      '伊弉冉一二三': { bg: '#8d99ae', text: '#ffffff' },
+      '観音坂独歩':   { bg: '#5c677d', text: '#ffffff' },
+      '白膠木簓':     { bg: '#e67e22', text: '#ffffff' },
+      '躑躅森盧笙':   { bg: '#d35400', text: '#ffffff' },
+      '天谷奴零':     { bg: '#c06c2b', text: '#ffffff' },
+      '波羅夷空却':   { bg: '#7d3c98', text: '#ffffff' },
+      '四十物十四':   { bg: '#8e44ad', text: '#ffffff' },
+      '天国獄':       { bg: '#5b2c6f', text: '#ffffff' },
+      '東方天乙統女': { bg: '#c2185b', text: '#ffffff' },
+      '勘解由小路無花果': { bg: '#ad1457', text: '#ffffff' },
+      '碧棺合歓':     { bg: '#d81b60', text: '#ffffff' }
+    };
+
+    const setupScreen = document.getElementById('setup-screen');
+    const chatScreen = document.getElementById('chat-screen');
+
+    const nicknameInput = document.getElementById('nickname-input');
+    const charSelect = document.getElementById('char-select');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const startBtn = document.getElementById('start-btn');
+
+    const headerTitle = document.getElementById('header-title');
+    const headerCharBadge = document.getElementById('header-char-badge');
+    const headerStatus = document.getElementById('header-status');
+    const reportBtn = document.getElementById('report-btn');
+    const leaveBtn = document.getElementById('leave-btn');
+    const chatBox = document.getElementById('chat-box');
+    const typingIndicator = document.getElementById('typing-indicator');
+    const typingText = document.getElementById('typing-text');
+    const waitingPanel = document.getElementById('waiting-panel');
+    const cancelWaitingBtn = document.getElementById('cancel-waiting-btn');
+    const postChatPanel = document.getElementById('post-chat-panel');
+    const postChatTitle = document.getElementById('post-chat-title');
+    const retryBtn = document.getElementById('retry-btn');
+    const backSetupBtn = document.getElementById('back-setup-btn');
+    const chatForm = document.getElementById('chat-form');
+    const msgInput = document.getElementById('msg-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    // モーダル要素
+    const reportModal = document.getElementById('report-modal');
+    const reportCancelBtn = document.getElementById('report-cancel-btn');
+    const reportSubmitBtn = document.getElementById('report-submit-btn');
+
+    let myName = '自分';
+    let myChar = '箱推し';
+    let myFilter = 'any';
+    let partnerName = '相手';
+    let partnerChar = '';
+
+    let isTyping = false;
+    let typingTimeout = null;
+
+    const filterLabels = {
+      any: '誰でもOK',
+      same: '同担のみ',
+      diff: '他担のみ'
+    };
+
+    function applyOshiColor(charName) {
+      const theme = charColors[charName] || charColors['箱推し'];
+      document.documentElement.style.setProperty('--oshi-color', theme.bg);
+      document.documentElement.style.setProperty('--oshi-text', theme.text);
+    }
+
+    charSelect.addEventListener('change', () => {
+      applyOshiColor(charSelect.value);
+    });
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        myFilter = btn.dataset.value;
+      });
+    });
+
+    function showScreen(screenName) {
+      setupScreen.classList.remove('active');
+      chatScreen.classList.remove('active');
+      if (screenName === 'setup') {
+        setupScreen.classList.add('active');
+      } else {
+        chatScreen.classList.add('active');
+      }
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addSystemMessage(text) {
+      const div = document.createElement('div');
+      div.className = 'msg-system';
+      div.textContent = text;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function addBubbleMessage(text, isMe) {
+      const row = document.createElement('div');
+      row.className = `msg-row ${isMe ? 'me' : 'partner'}`;
+
+      if (!isMe) {
+        const nameDiv = document.createElement('div');
+        nameDiv.className = 'sender-name';
+        nameDiv.textContent = `${partnerName}（${partnerChar}推し）`;
+        row.appendChild(nameDiv);
+      }
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'bubble-wrapper';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      bubble.textContent = text;
+
+      const time = document.createElement('span');
+      time.className = 'msg-time';
+      time.textContent = getCurrentTime();
+
+      wrapper.appendChild(bubble);
+      wrapper.appendChild(time);
+      row.appendChild(wrapper);
+
+      chatBox.appendChild(row);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function setChatEnabled(enabled) {
+      msgInput.disabled = !enabled;
+      sendBtn.disabled = !enabled;
+      leaveBtn.disabled = !enabled;
+      reportBtn.disabled = !enabled;
+      if (!enabled) {
+        hidePartnerTyping();
+        reportModal.classList.remove('active');
+      } else {
+        msgInput.focus();
+      }
+    }
+
+    function showPartnerTyping() {
+      typingText.textContent = `${partnerName}さんが入力中...`;
+      typingIndicator.style.display = 'flex';
+      headerStatus.textContent = '入力中...';
+      headerStatus.classList.add('typing');
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function hidePartnerTyping() {
+      typingIndicator.style.display = 'none';
+      headerStatus.classList.remove('typing');
+      if (!msgInput.disabled) {
+        headerStatus.textContent = 'オンライン';
+      }
+    }
+
+    function startMatching() {
+      chatBox.innerHTML = '';
+      waitingPanel.style.display = 'none';
+      postChatPanel.style.display = 'none';
+      postChatTitle.textContent = 'トークが終了しました';
+      headerTitle.textContent = 'HYP-TALK';
+      headerCharBadge.style.display = 'none';
+      headerStatus.textContent = '相手を探しています...';
+      setChatEnabled(false);
+
+      showScreen('chat');
+      socket.emit('find_partner', {
+        nickname: myName,
+        character: myChar,
+        filter: myFilter
+      });
+    }
+
+    startBtn.addEventListener('click', () => {
+      myName = nicknameInput.value.trim() || '名無しさん';
+      myChar = charSelect.value;
+      applyOshiColor(myChar);
+      startMatching();
+    });
+
+    cancelWaitingBtn.addEventListener('click', () => {
+      socket.emit('cancel_waiting');
+      waitingPanel.style.display = 'none';
+      showScreen('setup');
+    });
+
+    retryBtn.addEventListener('click', () => {
+      startMatching();
+    });
+
+    backSetupBtn.addEventListener('click', () => {
+      postChatPanel.style.display = 'none';
+      showScreen('setup');
+    });
+
+    // ★「通報」ボタンでモーダルを開く
+    reportBtn.addEventListener('click', () => {
+      reportModal.classList.add('active');
+    });
+
+    // モーダルのキャンセル
+    reportCancelBtn.addEventListener('click', () => {
+      reportModal.classList.remove('active');
+    });
+
+    // モーダルの「通報してブロック」実行
+    reportSubmitBtn.addEventListener('click', () => {
+      const selectedReason = document.querySelector('input[name="report-reason"]:checked');
+      const reasonText = selectedReason ? selectedReason.value : '指定なし';
+      reportModal.classList.remove('active');
+      socket.emit('report_partner', reasonText);
+    });
+
+    leaveBtn.addEventListener('click', () => {
+      socket.emit('leave_room');
+      addSystemMessage('チャットを退出しました');
+      headerTitle.textContent = 'HYP-TALK';
+      headerCharBadge.style.display = 'none';
+      headerStatus.textContent = '退出しました';
+      setChatEnabled(false);
+
+      waitingPanel.style.display = 'none';
+      postChatTitle.textContent = 'トークが終了しました';
+      postChatPanel.style.display = 'flex';
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    msgInput.addEventListener('input', () => {
+      if (!isTyping) {
+        isTyping = true;
+        socket.emit('typing', true);
+      }
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        isTyping = false;
+        socket.emit('typing', false);
+      }, 1500);
+    });
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      clearTimeout(typingTimeout);
+      if (isTyping) {
+        isTyping = false;
+        socket.emit('typing', false);
+      }
+
+      socket.emit('send_message', text);
+      addBubbleMessage(text, true);
+      msgInput.value = '';
+    });
+
+    // --- サーバーからのイベント受信 ---
+    socket.on('waiting', () => {
+      const condText = filterLabels[myFilter] || '誰でもOK';
+      addSystemMessage(`${myName}（${myChar}推し / 条件：${condText}）として待機中です...`);
+      waitingPanel.style.display = 'flex';
+    });
+
+    socket.on('matched', (data) => {
+      partnerName = data.partnerName;
+      partnerChar = data.partnerChar;
+      chatBox.innerHTML = '';
+      waitingPanel.style.display = 'none';
+      postChatPanel.style.display = 'none';
+
+      headerTitle.textContent = partnerName;
+      headerCharBadge.textContent = `${partnerChar}推し`;
+      const partnerTheme = charColors[partnerChar] || charColors['箱推し'];
+      headerCharBadge.style.backgroundColor = partnerTheme.bg;
+      headerCharBadge.style.color = partnerTheme.text;
+      headerCharBadge.style.display = 'inline-block';
+      headerStatus.textContent = 'オンライン';
+
+      addSystemMessage(`${partnerName}さん（${partnerChar}推し）とマッチングしました！`);
+      setChatEnabled(true);
+    });
+
+    socket.on('receive_message', (text) => {
+      hidePartnerTyping();
+      addBubbleMessage(text, false);
+    });
+
+    socket.on('partner_typing', (partnerIsTyping) => {
+      if (partnerIsTyping) {
+        showPartnerTyping();
+      } else {
+        hidePartnerTyping();
+      }
+    });
+
+    // ★通報完了時の画面処理
+    socket.on('report_completed', () => {
+      addSystemMessage(`${partnerName}さんを通報し、ブロックリストに追加しました`);
+      headerTitle.textContent = 'HYP-TALK';
+      headerCharBadge.style.display = 'none';
+      headerStatus.textContent = '通報・ブロック完了';
+      setChatEnabled(false);
+
+      waitingPanel.style.display = 'none';
+      postChatTitle.textContent = 'ブロックが完了しました（24時間再マッチングしません）';
+      postChatPanel.style.display = 'flex';
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+
+    socket.on('partner_left', () => {
+      addSystemMessage(`${partnerName}さんがチャットを退出しました`);
+      headerTitle.textContent = 'HYP-TALK';
+      headerCharBadge.style.display = 'none';
+      headerStatus.textContent = '相手が退出しました';
+      setChatEnabled(false);
+
+      waitingPanel.style.display = 'none';
+      postChatTitle.textContent = 'トークが終了しました';
+      postChatPanel.style.display = 'flex';
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+  </script>
+</body>
+</html>
